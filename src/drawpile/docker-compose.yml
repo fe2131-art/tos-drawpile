@@ -1,0 +1,143 @@
+version: "3.8"
+
+services:
+  __APP_ID__:
+    # Official Drawpile dedicated
+    # server image
+    # (drawpile/drawpile-srv on
+    # Docker Hub, the project's
+    # own image), version-pinned
+    # to the 2.3.1 tag for amd64
+    # and arm64 (verified from
+    # the Docker Hub API), not
+    # latest. The image is
+    # bundled unmodified.
+    # Drawpile is GPL-3.0
+    # licensed, bundled
+    # dependencies under their
+    # own licences, and the
+    # Drawpile name is a
+    # trademark of its owner
+    # (see the .lang, disclosed
+    # in all 26 languages). It
+    # is a collaborative drawing
+    # server in one container on
+    # this one TCP port, with an
+    # embedded SQLite
+    # configuration database; no
+    # external database is used.
+    # It has NO web UI: Drawpile
+    # desktop clients connect to
+    # the TCP port. The upstream
+    # WebSocket port (27751) and
+    # web-admin port (27780) are
+    # disabled by default and
+    # are not enabled or
+    # published here.
+    image: drawpile/drawpile-srv:2.3.1
+    container_name: __APP_ID__
+    restart: unless-stopped
+    # /data is the TOS app data
+    # folder: it holds the
+    # embedded SQLite
+    # configuration database
+    # (drawpile.db) with server
+    # settings, user accounts,
+    # bans and server logs.
+    # Privacy: anyone who can
+    # read the app data folder
+    # can read that database;
+    # drawings and chat pass
+    # through the server to
+    # session participants.
+    # Deleting the app data
+    # folder deletes the
+    # database (disclosed in
+    # all 26 languages).
+    volumes:
+      - /Volume1/DockerAppData/__APP_ID__/data:/data
+    # Drawpile protocol (27750
+    # inside the container) at
+    # <NAS>:18431. WARNING: by
+    # upstream default
+    # unauthenticated guests may
+    # connect and anyone may
+    # host drawing sessions
+    # (allowGuests and
+    # allowGuestHosts default to
+    # true), and no fixed
+    # default credential or
+    # admin account is packaged.
+    # Use it only on a trusted
+    # LAN (or behind a VPN) and
+    # never expose it to the
+    # internet unless you first
+    # restrict it in the
+    # configuration database.
+    # The TCP connection is
+    # unencrypted (no TLS; see
+    # the .lang, disclosed in
+    # all 26 languages). Only
+    # this one host port is
+    # published.
+    ports:
+      - "18431:27750"
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - no_proxy=127.0.0.1,localhost
+    # Explicit non-root user,
+    # matching the official
+    # image's drawpile user
+    # (UID:GID 1000:1000); the
+    # server refuses to run as
+    # root upstream, and the
+    # data folder must be
+    # writable by this user.
+    user: "1000:1000"
+    # Startup arguments:
+    # --database keeps the
+    # configuration in the app
+    # data folder, and
+    # --announce-port makes
+    # invite links carry the
+    # published host port 18431
+    # instead of 27750. No
+    # external authentication,
+    # abuse-report or ban-list
+    # URL is configured.
+    command: ["--database", "/data/drawpile.db", "--announce-port", "18431"]
+    # Third-party API
+    # disclosure: no external
+    # service is contacted by
+    # default. Only if the
+    # admin configures them
+    # does the server use
+    # external authentication
+    # (for example drawpile.net
+    # accounts), an abuse-report
+    # relay or an external ban
+    # list, and a session host
+    # may announce a session to
+    # a listing server (for
+    # example drawpile.net). No
+    # telemetry. This is
+    # disclosed in the .lang in
+    # all 26 languages.
+    healthcheck:
+      # TCP probe with the
+      # image's own busybox nc:
+      # exits 0 while the server
+      # accepts connections on
+      # 27750 and non-zero when
+      # it cannot connect (both
+      # verified live).
+      test: ["CMD", "nc", "-z", "-w", "3", "127.0.0.1", "27750"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+x-app-meta:
+  web:
+    port: 18431
+    protocol: http
